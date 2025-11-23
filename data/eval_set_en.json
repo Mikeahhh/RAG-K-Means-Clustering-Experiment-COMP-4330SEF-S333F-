@@ -1,0 +1,77 @@
+[
+  {
+    "id": "q1",
+    "question": "Provide the PEAS description for an automated taxi driver agent.",
+    "reference_answer": "The PEAS description for an automated taxi driver is as follows. Performance: a safe, fast, legal and comfortable trip, while maximizing profits. Environment: roads, other traffic, pedestrians and customers. Actuators: steering wheel, accelerator, brake, turn signals and horn. Sensors: cameras, sonar, speedometer, GPS, engine sensors and keyboard input."
+  },
+  {
+    "id": "q2",
+    "question": "Provide the PEAS description for a medical diagnosis system.",
+    "reference_answer": "The PEAS description for a medical diagnosis system is as follows. Performance: healthy patients and reduced medical costs. Environment: the patient, the hospital and the medical staff. Actuators: displaying questions, ordering tests, giving diagnoses and recommending treatments. Sensors: touchscreen or voice input of symptoms and clinical findings from the user or staff."
+  },
+  {
+    "id": "q3",
+    "question": "According to the document, how is the poker environment classified along the \"observability\" dimension, and why?",
+    "reference_answer": "Poker is classified as a partially observable environment. Each player can see only their own private cards and the public community cards, but they cannot see the other players' hidden cards. Therefore, the agent never has complete information about the true state of the environment."
+  },
+  {
+    "id": "q4",
+    "question": "According to the document, how is the poker environment classified along the \"deterministic vs. nondeterministic\" dimension, and why?",
+    "reference_answer": "Poker is classified as a nondeterministic and strategic environment. The outcome of each hand depends not only on the random deal of the cards but also on the other players' unpredictable strategies, such as betting, raising, folding and bluffing. Future states cannot be precisely predicted, so the environment is nondeterministic."
+  },
+  {
+    "id": "q5",
+    "question": "According to the document, is poker considered episodic or sequential, and why?",
+    "reference_answer": "Poker is considered a sequential environment rather than an episodic one. Actions such as betting, calling, raising or folding influence the future state of the game and later decisions. The current decision depends on the history of previous actions and observations, so the steps are not independent episodes."
+  },
+  {
+    "id": "q6",
+    "question": "According to the document, is the poker environment categorized as static or dynamic? Explain the reasoning.",
+    "reference_answer": "Poker is categorized as a static environment. While the agent is deliberating, the state of the environment does not change on its own. The cards on the table and the opponents' hidden cards do not change during the agent's internal computation, so the environment is treated as static."
+  },
+  {
+    "id": "q7",
+    "question": "According to the document, is poker considered a discrete or continuous environment, and why?",
+    "reference_answer": "Poker is considered a discrete environment. The set of possible actions, such as fold, call, raise and bet, is finite and clearly defined. Although there are many possible card combinations, the overall state space is still a countable set of discrete configurations."
+  },
+  {
+    "id": "q8",
+    "question": "According to the document, how is poker classified along the \"number of agents\" dimension, and why?",
+    "reference_answer": "Poker is classified as a multi-agent environment. There are always multiple players interacting, each trying to maximize their own payoff. Their actions directly affect one another's outcomes, so strategic reasoning about other agents is required."
+  },
+  {
+    "id": "q9",
+    "question": "Briefly describe the basic structure and gameplay of poker, including private cards, community cards and player actions.",
+    "reference_answer": "Poker is a multi-player card game in which each player is dealt private cards, and in many variants there are also community cards placed in the center of the table that all players can use. In each round, players take turns choosing actions such as betting, checking, calling, raising or folding. After the betting is completed, if more than one player remains, there is a showdown where players reveal their hands, and the player with the best hand according to the ranking rules, or the last remaining player after others fold, wins the pot."
+  },
+  {
+    "id": "q10",
+    "question": "How does the document classify the medical diagnosis environment along the \"observability\" dimension, and what is the justification?",
+    "reference_answer": "The medical diagnosis environment is classified as partially observable. The diagnostic agent does not have direct access to the patient's true internal health state. It must rely on symptoms, patient history and test results, which are incomplete and possibly noisy representations of the underlying condition."
+  },
+  {
+    "id": "q11",
+    "question": "According to the document, how is the medical diagnosis environment classified along the \"number of agents\" dimension, and why?",
+    "reference_answer": "The medical diagnosis environment is usually modeled as a single-agent environment. A single diagnostic agent or physician makes decisions for one patient at a time, and there is typically no strategic interaction with other autonomous agents during the diagnostic process."
+  },
+  {
+    "id": "q12",
+    "question": "According to the document, is the medical diagnosis environment deterministic or stochastic, and why?",
+    "reference_answer": "The medical diagnosis environment is described as stochastic or probabilistic. Symptoms and test results have probabilistic relationships with diseases, and the same treatment can lead to different outcomes for different patients. The mapping from actions to effects is not deterministic, so there is inherent uncertainty in diagnosis and treatment."
+  },
+  {
+    "id": "q13",
+    "question": "According to the document, is medical diagnosis better modeled as episodic or sequential, and what is the reasoning?",
+    "reference_answer": "Medical diagnosis is better modeled as a sequential environment. In practice, diagnosis unfolds as a sequence of decisions: initial examination, ordering tests, interpreting the results and then updating hypotheses or treatments. Each action depends on the information gathered and choices made earlier, so the steps are not independent episodes."
+  },
+  {
+    "id": "q14",
+    "question": "How does the document analyze the dynamics of the medical diagnosis environment (static vs. dynamic)? Summarize the explanation.",
+    "reference_answer": "The medical diagnosis environment is considered dynamic. A patient's condition can change while the diagnostic process is still ongoing. Diseases can progress or symptoms can evolve during the time it takes to perform tests and reason about the results, so the environment may change even while the agent is deliberating."
+  },
+  {
+    "id": "q15",
+    "question": "Why does the document argue that the medical diagnosis environment should be regarded as continuous rather than discrete?",
+    "reference_answer": "The medical diagnosis environment is regarded as continuous. Although some information such as diagnosis codes is discrete, many important variables, such as blood pressure, body temperature and laboratory values, vary over continuous ranges. The patient's health state evolves continuously over time, and the interactions among physiological variables are also continuous, so it is more natural to model the environment as continuous."
+  }
+]

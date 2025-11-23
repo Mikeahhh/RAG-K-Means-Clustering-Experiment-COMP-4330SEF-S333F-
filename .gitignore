@@ -1,0 +1,28 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Model / embedding outputs
+*.npz
+
+# Generated CSVs and images (如果你想把所有结果也放GitHub，可以先注释掉这些行)
+tsne_csv_by_K/
+semantic_clusters_K*.png
+rag_auto_eval_results_en.csv
+
+# MATLAB temporary files
+*.asv
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,477 @@
+# RAG + K-Means Clustering Experiment (COMP 4330SEF / S333F)
+
+This repository contains a complete small-scale **RAG (Retrieval-Augmented Generation)** experiment based on the course document:
+
+> **COMP_4330SEF_S333F_Lab3_solution.docx**
+
+We explore how different K-Means cluster numbers **K = 5–14** affect a RAG pipeline and compare **three local LLMs** (served via Ollama):
+
+- `llama2-chinese:latest`
+- `gpt-oss:20b`
+- `deepseek-r1:32b`
+
+For each (K, model) configuration we compute:
+
+- **Semantic similarity** (cosine similarity in BGE-M3 embedding space)
+- **ROUGE-L F1** (lexical overlap)
+- **Final score** (weighted combination):
+
+\[
+\text{final\_score} = 0.6 \times \text{semantic} + 0.4 \times \text{rougeL\_f}
+\]
+
+We then visualize:
+
+- Metric curves vs. K (line charts in MATLAB)
+- 3D semantic clusters of document paragraphs (t-SNE + K-Means)
+
+---
+
+## 1. Directory structure
+
+Your project is organized under:
+
+`C:\Users\Mike\Desktop\HKMUY4\S333F\RAG_Project`
+
+A recommended logical structure (even if the physical folders are slightly different):
+
+```text
+RAG_Project/
+│
+├─ data/
+│   ├─ COMP_4330SEF_S333F_Lab3_solution.docx   # course Word document (RAG knowledge base)
+│   ├─ eval_set_en.json                        # 15 English questions + reference answers
+│   ├─ For_MatLab.xlsx                         # formatted metrics for MATLAB line plots
+│   └─ tsne_csv_by_K/                          # t-SNE + clustering CSVs for different K (from bge_m3_K.py)
+│
+├─ scripts/
+│   ├─ prep_embeddings_bgem3.py                # one-shot preprocessing + t-SNE + clustering
+│   ├─ bge_m3_K.py                             # multi-K clustering + CSV export (for 3D plots)
+│   └─ rag_qa_bgem3_eval.py                    # full RAG + auto evaluation + multi-K + multi-model
+│
+├─ matlab/
+│   ├─ read_for_Matlab.m                       # read For_MatLab.xlsx and plot metric curves
+│   └─ bge_m3_difference_K_draw_image.m        # read per-K CSVs and draw 3D semantic clusters
+│
+├─ docs/
+│   └─ Overall Setting.docx                    # explanation of setup, metrics, and MATLAB figures
+│
+├─ requirements.txt
+├─ .gitignore
+└─ README.md
+```
+
+> If your actual paths differ slightly, you can adjust `DOCX_PATH`, `EVAL_SET_PATH`, etc. inside the Python scripts.
+
+---
+
+## 2. Python environment
+
+### 2.1 Install dependencies
+
+From the project root:
+
+```bash
+pip install -r requirements.txt
+```
+
+`requirements.txt` includes:
+
+- `numpy`
+- `pandas`
+- `scikit-learn`
+- `sentence-transformers` (for `BAAI/bge-m3`)
+- `python-docx`
+- `rouge-score`
+- `requests`
+
+---
+
+## 3. Local LLMs via Ollama
+
+The RAG evaluation script uses [Ollama](https://ollama.com) as the local inference server.  
+Default models in `rag_qa_bgem3_eval.py`:
+
+```python
+LLM_MODELS = [
+    "llama2-chinese:latest",
+    "gpt-oss:20b",
+    "deepseek-r1:32b",
+]
+```
+
+You need to:
+
+1. Install and run Ollama:
+
+   ```bash
+   ollama serve
+   ```
+
+2. Pull or configure these models (or change the list to match models you actually have on your machine).
+
+---
+
+## 4. Data files (data/)
+
+### 4.1 Course document (knowledge source)
+
+- `COMP_4330SEF_S333F_Lab3_solution.docx`
+
+This is the **single source document** for all RAG retrieval. The scripts:
+
+- Extract paragraph-level text from this DOCX,
+- Encode the paragraphs with BGE-M3,
+- Cluster them with K-Means,
+- And use them as the retrieval corpus for the RAG pipeline.
+
+The content includes:
+
+- PEAS descriptions (automated taxi driver, medical diagnosis system)
+- Poker environment classification (observability, determinism, episodic/sequential, static/dynamic, discrete/continuous, number of agents)
+- Medical diagnosis environment analysis
+- Supporting explanations and teaching material.
+
+---
+
+### 4.2 Evaluation set: `eval_set_en.json`
+
+Used by `rag_qa_bgem3_eval.py` for automatic scoring.  
+Each time the script loops over K and model, it evaluates all **15 English questions** and compares answers to the reference answers.
+
+Structure example:
+
+```json
+[
+  {
+    "id": "q1",
+    "question": "Provide the PEAS description for an automated taxi driver agent.",
+    "reference_answer": "..."
+  },
+  {
+    "id": "q2",
+    "question": "...",
+    "reference_answer": "..."
+  }
+]
+```
+
+The questions are directly based on the course document content (e.g., PEAS, Poker environment dimensions, Medical Diagnosis environment dimensions).
+
+---
+
+### 4.3 Metrics for MATLAB: `For_MatLab.xlsx`
+
+This is a **cleaned and formatted** version of the raw CSV output from `rag_qa_bgem3_eval.py`, designed for MATLAB plotting via `read_for_Matlab.m`.
+
+Typically it has 4 sheets:
+
+- `avg_final_score`
+- `avg_time_per_question`
+- `avg_semantic`
+- `avg_rougeL_f`
+
+Each sheet contains:
+
+- Column `K`
+- One column per model, e.g.:
+
+  - `deepseek_final`, `gptoss_final`, `llama_final`
+  - or `deepseek_time`, `gptoss_time`, `llama_time`
+  - etc., depending on the metric.
+
+---
+
+### 4.4 t-SNE + clustering CSVs: `tsne_csv_by_K/`
+
+Generated by `scripts/bge_m3_K.py`.  
+File names look like:
+
+```text
+bge_m3_docx_embeddings_clusters_K5.csv
+bge_m3_docx_embeddings_clusters_K6.csv
+...
+bge_m3_docx_embeddings_clusters_K14.csv
+```
+
+Each row contains:
+
+- `x, y, z` – 3D t-SNE coordinates of one paragraph
+- `cluster` – K-Means cluster ID for that K
+- `cluster_label` – keyword-based auto label for that cluster
+- `text` – original paragraph text (single line)
+
+These are consumed by the MATLAB script `bge_m3_difference_K_draw_image.m` to draw 3D semantic cluster visualizations for each K.
+
+---
+
+## 5. Python scripts (scripts/)
+
+### 5.1 `prep_embeddings_bgem3.py` – single-K preprocessing + t-SNE
+
+**Purpose:**
+
+- One-shot preprocessing and visualization for a fixed K.
+- Check if the semantic space and auto cluster labels look reasonable.
+
+**What it does:**
+
+1. Extract paragraphs from the DOCX (filtering out very short ones).
+2. Load `BAAI/bge-m3` and encode each paragraph into a high-dimensional embedding (normalized).
+3. Apply **3D t-SNE** to reduce embeddings to 3D for visualization.
+4. Run K-Means clustering in the 3D space with a single `KMEANS_CLUSTER_NUM`.
+5. Build a `cluster_label` for each cluster using top English keywords (frequency-based, no LLM).
+6. Export:
+   - `bge_m3_docx_embeddings_clusters_with_label.csv`:
+     - `x, y, z, cluster, cluster_label, text`
+   - `bge_m3_docx_embeddings_data.npz`:
+     - `embeddings`, `texts`, `clusters`, `cluster_labels`
+
+**How to run:**
+
+```bash
+python scripts/prep_embeddings_bgem3.py
+```
+
+> Check the `DOCX_PATH` in the script and make sure it points to your `COMP_4330SEF_S333F_Lab3_solution.docx`.
+
+---
+
+### 5.2 `bge_m3_K.py` – multi-K clustering + t-SNE CSVs
+
+**Purpose:**
+
+Generate 3D visualization CSVs for **multiple K values** using a **shared t-SNE projection**, so different K can be compared in the same 3D space.
+
+**Workflow:**
+
+1. Extract paragraphs from the DOCX.
+2. Encode them once with BGE-M3 (high-dimensional embeddings).
+3. Run **3D t-SNE once** to get `(x, y, z)` for each paragraph.
+4. For each `K` in `K_RANGE = range(5, 15)`:
+   - Run K-Means in the **original embedding space** (not in t-SNE space).
+   - Build keyword-based `cluster_label` for each cluster.
+   - Export:
+
+     ```text
+     tsne_csv_by_K/bge_m3_docx_embeddings_clusters_K{K}.csv
+     ```
+
+     with columns:
+
+     - `x, y, z, cluster, cluster_label, text`.
+
+**How to run:**
+
+```bash
+python scripts/bge_m3_K.py
+```
+
+> Because t-SNE is run only once, every K shares the same 3D coordinate system, which is important when visually comparing different K in MATLAB.
+
+---
+
+### 5.3 `rag_qa_bgem3_eval.py` – full RAG evaluation (multi-K, multi-model)
+
+**Purpose:**
+
+- Run a full RAG evaluation pipeline for different K values and multiple local LLMs.
+- Automatically score model answers against reference answers.
+- Save aggregated metrics for further analysis and MATLAB plotting.
+
+**High-level steps:**
+
+1. Load the evaluation set `eval_set_en.json` (15 Q&A).
+2. Load **BGE-M3** once, to be used for:
+   - Document embeddings
+   - Query embeddings
+   - Semantic similarity evaluation
+
+3. For each `K` in `K_RANGE` (default `range(5, 14)` → K = 5–13):
+
+   1. Call `prepare_embeddings_and_clusters()`:
+      - Extract paragraphs from the DOCX.
+      - Encode them with BGE-M3 (high-dimensional embeddings).
+      - Do K-Means clustering in embedding space.
+      - Generate `cluster_label` for each cluster.
+
+   2. For each model in `LLM_MODELS`:
+
+      - For each question in `eval_set_en.json`:
+
+        1. Use `search_similar()` to retrieve `TOP_K_RETRIEVE` most similar paragraphs by cosine similarity.
+        2. Build a prompt with:
+           - The retrieved passages + cluster metadata
+           - The user question  
+           and send it to the model through Ollama using `ask_llm()`.  
+           The instructions force the model to:
+           - Answer in **English**
+           - Use **only** the provided passages (no hallucination if possible)
+        3. Use `evaluate_answer()` to compare the model answer with the reference answer:
+           - `semantic` – cosine similarity of BGE-M3 embeddings
+           - `rougeL_f` – ROUGE-L F1
+           - `final_score = 0.6 * semantic + 0.4 * rougeL_f`
+        4. Record time per question and the three metrics.
+
+      - After all 15 questions:
+        - Compute averages:
+          - `avg_time_per_question`
+          - `avg_semantic`
+          - `avg_rougeL_f`
+          - `avg_final_score`
+        - Append one row to `rag_auto_eval_results_en.csv`:
+
+          ```csv
+          K, llm_model, num_questions, avg_time_per_question, avg_semantic, avg_rougeL_f, avg_final_score
+          ```
+
+**How to run:**
+
+```bash
+python scripts/rag_qa_bgem3_eval.py
+```
+
+You may adjust at the top of the script:
+
+- `DOCX_PATH`
+- `EVAL_SET_PATH`
+- `K_RANGE`
+- `TOP_K_RETRIEVE`
+- `LLM_MODELS`
+- `PRINT_EACH_QUESTION` (whether to log each question’s metrics to the console)
+
+---
+
+## 6. MATLAB scripts (matlab/)
+
+### 6.1 `read_for_Matlab.m` – metric vs. K line plots
+
+**Input**: `data/For_MatLab.xlsx`  
+**Functionality:**
+
+- Read four sheets:
+
+  - `avg_final_score`
+  - `avg_time_per_question`
+  - `avg_semantic`
+  - `avg_rougeL_f`
+
+- Extract the `K` column and the three model-specific columns in each sheet.
+- Draw 4 line charts:
+
+  1. `Final Score vs K`
+  2. `Average Time per Question vs K`
+  3. `Semantic Score vs K`
+  4. `ROUGE-L F Score vs K`
+
+Legends show:
+
+- `deepseek-r1:32b`
+- `gpt-oss:20b`
+- `llama2-chinese:latest`
+
+These plots match the figures described in `docs/Overall Setting.docx`.
+
+---
+
+### 6.2 `bge_m3_difference_K_draw_image.m` – 3D semantic clusters
+
+**Input**: `tsne_csv_by_K/bge_m3_docx_embeddings_clusters_K{K}.csv` (generated by `bge_m3_K.py`)  
+**Functionality:**
+
+- Set a list of K values (e.g. `K_values = 5:14`).
+- For each K:
+
+  1. Load the corresponding CSV:
+     - `x, y, z` – 3D t-SNE coordinates
+     - `cluster` – K-Means cluster ID
+     - `cluster_label` – keyword-based summary
+     - `text` – paragraph text
+  2. Draw a 3D scatter plot with `scatter3`:
+     - Each point = paragraph
+     - Color encodes the cluster
+     - Legend lists `C{id}: cluster_label`
+     - A subset of points is annotated with truncated paragraph text (yellow background), to show local semantics.
+  3. Enable interactivity:
+     - `rotate3d` – rotate the 3D view
+     - `datacursormode` – click a point to see its full paragraph in a data tip (`showTextTip` function)
+  4. Save the figure as:
+
+     ```text
+     semantic_clusters_K{K}.png
+     ```
+
+This script allows you to **visually compare** how changing K affects the semantic grouping of paragraphs.
+
+---
+
+## 7. Analysis and interpretation
+
+The document `docs/Overall Setting.docx` explains:
+
+- **Scoring methodology**:
+  - Semantic similarity (BGE-M3 cosine) – “did the model say the right thing?”
+  - ROUGE-L F1 – “did the model use similar wording?”
+  - Final score – 0.6 semantic + 0.4 ROUGE-L
+- **Meaning of K** in K-Means clustering:
+  - Small K: few broad clusters, mixed subtopics
+  - Large K: many small clusters, more specific but potentially over-segmented
+- **Quantitative results**:
+  - Time vs. K: mainly determined by LLM inference, not cluster count
+  - Final score vs. K: a “good region” around K ≈ 8–11
+  - ROUGE-L vs. K: retrieval quality affects how well models mimic reference wording
+  - Semantic vs. K: some K values clearly hurt semantic scores, showing bad clustering
+- **Qualitative cluster analysis**:
+  - K=5: coarse separation into medical, poker, sensors/actuators, environment/computing, encouragement prompts…
+  - K=6–8: more refined poker perspectives and technical subtopics
+  - K=9–11: finer splits in poker behavior, medical states, and hardware views
+  - K=12–14: many small, closely related clusters → over-segmentation
+
+You can directly reuse this content for course reports or project documentation.
+
+---
+
+## 8. Typical end-to-end workflow
+
+1. **Prepare environment**  
+   - Install Python dependencies: `pip install -r requirements.txt`  
+   - Start Ollama and ensure models are available.
+
+2. **Generate multi-K t-SNE + clustering CSVs** (for 3D visualizations):
+
+   ```bash
+   python scripts/bge_m3_K.py
+   ```
+
+3. **Run RAG + automatic evaluation** (metrics for each K and model):
+
+   ```bash
+   python scripts/rag_qa_bgem3_eval.py
+   ```
+
+4. **Format CSV into `For_MatLab.xlsx`**  
+   - Use Excel or a small pandas script to pivot/reshape `rag_auto_eval_results_en.csv`.
+
+5. **Plot metric curves in MATLAB**:
+
+   ```matlab
+   read_for_Matlab
+   ```
+
+6. **Visualize 3D semantic clusters in MATLAB**:
+
+   ```matlab
+   bge_m3_difference_K_draw_image
+   ```
+
+---
+
+## 9. License
+
+You can choose an open-source license depending on your use case (for example):
+
+- [MIT License](https://opensource.org/licenses/MIT)
+- [Apache License 2.0](https://www.apache.org/licenses/Apache-2.0)
+- Or leave it unspecified if this is only for course work.
+
+If you choose MIT, create a `LICENSE` file in the project root and paste the standard MIT license text.
